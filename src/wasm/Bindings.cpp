@@ -166,20 +166,14 @@ std::shared_ptr<Execution::Evaluator> createEvaluator(const std::string& name) {
  */
 std::unique_ptr<Execution::EventDispatcher> createDispatcher(
   const std::string& name, const std::shared_ptr<Execution::Evaluator>& evaluator) {
-  if (name == "FirstFeasibleEntry") {
-    return std::make_unique<Execution::GreedyDispatcher<Execution::FirstFeasibleEntry>>(evaluator);
-  }
-  if (name == "FirstChoice") {
-    return std::make_unique<Execution::GreedyDispatcher<Execution::FirstChoice>>(evaluator);
+  if (name == "Choices") {
+    return std::make_unique<Execution::GreedyDispatcher<Execution::Choices>>(evaluator);
   }
   if (name == "SequentialEntries") {
     return std::make_unique<Execution::GreedyDispatcher<Execution::SequentialEntries>>(evaluator);
   }
   if (name == "MessageDeliveries") {
     return std::make_unique<Execution::GreedyDispatcher<Execution::MessageDeliveries>>(evaluator);
-  }
-  if (name == "CompetingCandidates") {
-    return std::make_unique<Execution::GreedyDispatcher<Execution::CompetingCandidates>>(evaluator);
   }
   if (name == "EnqueuedEvents") {
     return std::make_unique<EnqueuedEvents>();
@@ -191,7 +185,7 @@ std::unique_ptr<Execution::EventDispatcher> createDispatcher(
  * @brief Constructs a Controller from the composition the caller named.
  *
  * @param compositionJson {"evaluator": name, "dispatchers": [ name, ... ]}, the evaluator optional and
- * defaulting to the guided one, the dispatchers walked in the order given and holding exactly one
+ * defaulting to the guided one, the dispatchers compared in the order given and holding exactly one
  * "EnqueuedEvents".
  * @return The constructed controller, owned by embind and shared with the engine it drives.
  */

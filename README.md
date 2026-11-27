@@ -20,10 +20,10 @@ cmake --build build-wasm --target bpmnos_module
 ```
 
 This writes `dist/bpmnos.mjs` and `dist/bpmnos.wasm`. The module is linked with JSPI, WebAssembly JavaScript
-Promise Integration, which the host must support. The engine is fetched at the commit `BPMNOS_ENGINE_TAG`
-names, a cache variable, so that after the pin is moved an existing build directory is either deleted or
-reconfigured with `-DBPMNOS_ENGINE_TAG` set to the new commit; a dependency update requires a clean
-`build-wasm` in any case, as the fetched dependencies are pinned on first configure.
+Promise Integration, which the host must support. The engine is fetched at the head of its branch `main`,
+which the cache variable `BPMNOS_ENGINE_TAG` names, so that a build configured again builds against the
+engine as it is on `main` at that time; a dependency update requires a clean `build-wasm` in any case, as the
+fetched dependencies are pinned on first configure.
 
 The native build, for developing and testing the bridge, fetches the engine in the same way:
 

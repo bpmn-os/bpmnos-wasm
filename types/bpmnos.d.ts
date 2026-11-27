@@ -202,19 +202,20 @@ export interface BPMNOSModule {
   Engine: { new (input: Input, providerJson: string, controller: Controller, monitor: Monitor | null): Engine };
   Monitor: { new (): Monitor };
   /**
-   * Compose a controller of the dispatchers it walks in the order given, as
-   * {"evaluator":name?,"dispatchers":[name,...]}.
+   * Compose a controller of the dispatchers it compares, as {"evaluator":name?,"dispatchers":[name,...]}.
    *
-   * A dispatcher is named by its class, or, for the ones a greedy dispatcher drives, by the candidates
-   * class that distinguishes it: "FirstFeasibleEntry", "FirstChoice", "SequentialEntries",
-   * "MessageDeliveries", "CompetingCandidates", and "EnqueuedEvents". The engine itself enters every
+   * On every fetch an event that is not a decision is dispatched as soon as the walk reaches it, and among
+   * the decisions the one of the highest reward is dispatched, a tie going to the dispatcher listed first,
+   * as the engine's greedy controller compares its own. A dispatcher is named by its class, or, for the
+   * ones a greedy dispatcher drives, by the candidates class that distinguishes it: "Choices",
+   * "SequentialEntries", "MessageDeliveries", and "EnqueuedEvents". The engine itself enters every
    * activity that is not a child of a sequential ad hoc subprocess and delivers every directly addressed
    * message, so that no dispatcher is composed for them. The evaluator
    * is "GuidedEvaluator" (the default) or "LocalEvaluator", and every evaluating dispatcher shares it.
    *
    * What a dispatcher settles is settled without the caller; what none of them settles waits for what the
-   * caller enqueues, which the one "EnqueuedEvents" dispatches, so its position in the list is the
-   * precedence of the caller's decisions. Exactly one is required: without it nothing could be enqueued,
+   * caller enqueues, which the one "EnqueuedEvents" dispatches as events rather than decisions, so its
+   * position in the list is the precedence of the caller's decisions. Exactly one is required: without it nothing could be enqueued,
    * and with several the precedence would be undefined. No dispatcher advances time: the data provider
    * does, or the engine when it is let advance time.
    */

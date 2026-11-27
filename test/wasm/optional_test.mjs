@@ -34,10 +34,10 @@ const instanceCsv =
 // itself, so the run reaches the choice; the choice dispatcher is what is silenced;
 // the queue is what the caller would answer through.
 const composition = JSON.stringify({
-  dispatchers: [ 'EnqueuedEvents', 'FirstChoice' ]
+  dispatchers: [ 'EnqueuedEvents', 'Choices' ]
 });
 const enqueuedEvents = 0;
-const firstChoice = 1;
+const choices = 1;
 const beyondTheComposition = 2;
 
 const input = new module.Input(modelXml);
@@ -53,10 +53,10 @@ monitor.addObserver((entryJson) => log.push(JSON.parse(entryJson)));
 const choicePending = () =>
   JSON.parse(controller.getPendingDecisions()).some((decision) => decision.type === 'choice');
 
-check(controller.isActive(firstChoice), 'every dispatcher speaks in a composition as composed');
+check(controller.isActive(choices), 'every dispatcher speaks in a composition as composed');
 
-controller.deactivate(firstChoice);
-check(!controller.isActive(firstChoice), 'the dispatcher reports that it is silenced');
+controller.deactivate(choices);
+check(!controller.isActive(choices), 'the dispatcher reports that it is silenced');
 
 engine.initialize(0);
 while ((await engine.advance()) && !choicePending()) {
@@ -64,8 +64,8 @@ while ((await engine.advance()) && !choicePending()) {
 }
 check(choicePending(), 'with the choice dispatcher silenced the run waits at the choice');
 
-controller.activate(firstChoice);
-check(controller.isActive(firstChoice), 'the dispatcher reports that it speaks again');
+controller.activate(choices);
+check(controller.isActive(choices), 'the dispatcher reports that it speaks again');
 
 let guard = 0;
 while ((await engine.advance()) && guard++ < 10000) {

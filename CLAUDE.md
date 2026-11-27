@@ -36,10 +36,14 @@ fetching no event; a monitor is not, since an unobserved run still reports throu
 `addObserver`, serialised through `jsonify`, synchronously in the engine's order, keeping no log. An
 observer only observes and is attached before the run.
 
-`Controller` is the dispatchers it is composed of, connected to it when it is constructed and walked in the
-order given on every fetch. What a dispatcher settles is settled without the caller; what none of them
-settles waits for what the caller enqueues, which `EnqueuedEvents` dispatches, so the position of that queue
-is the precedence of the caller's decisions. It comes first, ahead of the deciders, so that a termination
+`Controller` is the dispatchers it is composed of, connected to it when it is constructed and compared on
+every fetch as the engine's `GreedyController` compares its own: an event that is not a decision is
+forwarded as soon as the walk reaches it, and among the decisions the one of the highest reward is
+dispatched, a tie going to the dispatcher listed first. The bridge follows the engine in this and in the
+names of the dispatchers, so that its greedy composition decides what the engine's greedy controller decides,
+which `competition_test` checks against the engine itself. What a dispatcher settles is settled without the
+caller; what none of them settles waits for what the caller enqueues, which `EnqueuedEvents` dispatches as
+events rather than decisions, so the position of that queue is the precedence of the caller's decisions. It comes first, ahead of the deciders, so that a termination
 ends a run when it is given and an answer is dispatched before anything automatic settles something else.
 Exactly one is required, and the constructor refuses a composition with none or with several. The names the
 bindings build from are the engine's class names. No dispatcher advances time.
@@ -47,8 +51,8 @@ bindings build from are the engine's class names. No dispatcher advances time.
 How much of a run the caller drives is neither a mode of the engine nor a second composition: `activate`,
 `deactivate` and `isActive` take a dispatcher's position in the composition and say whether it speaks, so one
 composition serves both and a run survives the change. Greedy is every dispatcher speaking and the engine
-advancing time; interactive is that composition with the choice and the competing candidates silenced and time
-held. Only dispatching is
+advancing time; interactive is that composition with the three deciders, `Choices`, `SequentialEntries` and
+`MessageDeliveries`, silenced and time held. Only dispatching is
 withheld — connecting and noticing are untouched — so a silenced dispatcher's candidates go on being built
 and invalidated and it answers from an up-to-date set the moment it speaks again. The queue cannot be
 silenced, for the reason a composition without one is refused.
@@ -89,8 +93,8 @@ JavaScript API and `types/bpmnos.d.ts` declares it.
 ## Building and testing
 
 The bridge consumes the engine's amalgamated headers and libraries and never modifies the engine. Both
-builds fetch the engine at the commit the cache variable `BPMNOS_ENGINE_TAG` names, so that after the pin
-is moved a build directory is deleted or reconfigured with `-DBPMNOS_ENGINE_TAG` set to the new commit.
+builds fetch the engine at the head of `main`, which the cache variable `BPMNOS_ENGINE_TAG` names, so that a
+build configured again builds against the engine as it is on `main` at that time.
 
 ```
 cmake -S . -B build

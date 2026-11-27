@@ -124,11 +124,13 @@ senders, its header holding the same keys, and the values equal wherever both si
 
 ## Controller
 
-A controller is the dispatchers it is composed of, walked in the order given on every fetch. What a
-dispatcher settles is settled without the caller; what none of them settles waits for what the caller
-enqueues, which the queue among them dispatches. Where that queue stands in the list is therefore the
-precedence of the caller's decisions, and how much of a run the caller drives is a matter of composition
-rather than of a mode.
+A controller is the dispatchers it is composed of, compared on every fetch as the engine's greedy controller
+compares its own. An event that is not a decision is dispatched as soon as the walk reaches it, and among the
+decisions the one of the highest reward is dispatched, a tie going to the dispatcher listed first, so that no
+kind of decision takes precedence over another. What a dispatcher settles is settled without the caller;
+what none of them settles waits for what the caller enqueues, which the queue among them dispatches as events
+rather than decisions. Where that queue stands in the list is therefore the precedence of the caller's
+decisions, and how much of a run the caller drives is a matter of composition rather than of a mode.
 
 - `new Controller(compositionJson: string)` — `{"evaluator": name?, "dispatchers": [name, …]}`.
 
@@ -137,11 +139,9 @@ that distinguishes it:
 
 | Name | Dispatches |
 | --- | --- |
-| `FirstFeasibleEntry` | the first feasible entry of a child of a sequential ad hoc subprocess, without ranking |
-| `FirstChoice` | the best feasible choice of a decision task, every choice with a step being enumerated and a decimal choice without one bisected |
+| `Choices` | the best feasible choices of a decision task, every choice with a step being enumerated and a decimal choice without one bisected |
 | `SequentialEntries` | the best feasible entry of a child of a sequential ad hoc subprocess |
 | `MessageDeliveries` | the best feasible delivery of a message that is not directly addressed |
-| `CompetingCandidates` | the best of the two above, which have no precedence over each other |
 | `EnqueuedEvents` | what the caller enqueued and has not expired |
 
 The engine itself enters every activity that is not a child of a sequential ad hoc subprocess, as soon as its
@@ -155,8 +155,9 @@ time: the data provider does, or the engine when it is let advance time.
 
 The interactive composition is `["EnqueuedEvents"]`: what the engine carries out itself happens, and the
 choice, the sequential ad hoc entry and the ambiguous message delivery fall to the caller; with a data
-provider holding time, time advances only by an enqueued tick. The greedy composition adds `"FirstChoice"` and
-`"CompetingCandidates"`, and with the engine let advance time a run needs nothing from the caller at all.
+provider holding time, time advances only by an enqueued tick. The greedy composition adds `"Choices"`,
+`"SequentialEntries"` and `"MessageDeliveries"`, which are the engine's greedy controller in its order, and
+with the engine let advance time a run needs nothing from the caller at all.
 
 - `getPendingDecisions(): string` — `[{"type": "entry"|"choice"|"messageDelivery", "instanceId":
   s, "nodeId": s}]`.

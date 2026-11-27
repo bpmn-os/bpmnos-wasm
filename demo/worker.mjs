@@ -46,7 +46,7 @@ function buildEngine(instances) {
   monitor.addObserver((entry) => { self.postMessage({ type: 'entry', entry }); entryCount += 1; });
   // The greedy composition: every decision settles itself.
   controller = new Module.Controller(JSON.stringify({
-    dispatchers: [ 'EnqueuedEvents', 'FirstChoice', 'CompetingCandidates' ]
+    dispatchers: [ 'EnqueuedEvents', 'Choices', 'SequentialEntries', 'MessageDeliveries' ]
   }));
   // The data provider holds time and the engine advances it whenever it waits, at once.
   engine = new Module.Engine(

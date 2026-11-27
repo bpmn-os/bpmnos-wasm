@@ -19,12 +19,13 @@ endif()
 # it and fetched by it when a copy cannot be resolved, which holds for a cross compile as much as for a
 # native one; neither is staged here any more.
 #
-# The engine is pinned by commit rather than by version, because its interfaces are still changing while its
-# declared version does not change with every interface change. Neither build therefore accepts an installed
-# engine in place of the fetch, which could shadow the pinned revision and silently supply a different
-# interface; both always build against the revision named here.
+# The engine is fetched at the head of its branch main, so that every configure builds against the engine as
+# it currently is and a change of the engine reaches the bridge without a revision to move. Since the
+# declared version of the engine does not change with every interface change, neither build accepts an
+# installed engine in place of the fetch, which could silently supply a different interface; both always
+# build against the engine fetched here.
 set(BPMNOS_ENGINE_REPO "https://github.com/bpmn-os/bpmnos-engine.git" CACHE STRING "engine repository")
-set(BPMNOS_ENGINE_TAG  "f11768f1eb220f77637da7f4f1b3c8d634f0114b" CACHE STRING "engine revision")
+set(BPMNOS_ENGINE_TAG  "main" CACHE STRING "engine revision")
 
 # The bridge library. Its sources are toolchain independent; the include paths and the way the
 # engine is obtained differ between the native build and the WebAssembly build below.
@@ -40,7 +41,7 @@ target_include_directories(bpmnos_wasm PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 if(NOT EMSCRIPTEN)
   # ------------------------------------------------------------------------------------------
-  # Native build. The engine is fetched at the pinned revision and built as a subproject. This build is for
+  # Native build. The engine is fetched at the head of main and built as a subproject. This build is for
   # developing and testing the bridge; it produces no WebAssembly.
   # ------------------------------------------------------------------------------------------
   include(FetchContent)
@@ -58,7 +59,7 @@ if(NOT EMSCRIPTEN)
   enable_testing()
   # Each native test drives a fixture through the bridge and takes the fixture directory as its
   # one argument, so a test does not depend on the working directory.
-  foreach(scenario IN ITEMS timer choice structure sequential_entry message greedy advance optional clock objects)
+  foreach(scenario IN ITEMS timer choice structure sequential_entry message greedy advance optional clock objects competition)
     add_executable(native_${scenario}_test test/native/${scenario}_test.cpp)
     target_link_libraries(native_${scenario}_test PRIVATE bpmnos_wasm pthread)
     add_test(NAME ${scenario} COMMAND native_${scenario}_test ${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures)
@@ -89,7 +90,7 @@ else()
   set(transcoder iconv CACHE STRING "" FORCE)
   set(message-loader inmemory CACHE STRING "" FORCE)
 
-  # The engine is fetched at the pinned revision and cross compiled here, a copy installed on this machine
+  # The engine is fetched at the head of main and cross compiled here, a copy installed on this machine
   # being a native one that could not be linked into a WebAssembly module in any case.
   FetchContent_Declare(bpmnos
     GIT_REPOSITORY ${BPMNOS_ENGINE_REPO}

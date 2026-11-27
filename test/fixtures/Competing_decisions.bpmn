@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmnos="https://bpmnos.telematique.eu" id="competing-decisions" targetNamespace="http://bpmn.io/schema/bpmn" xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd">
+  <bpmn2:dataStore id="DataStore_Globals" name="Globals">
+    <bpmn2:extensionElements>
+      <bpmnos:attributes>
+        <bpmnos:attribute id="Time" type="decimal" name="time" />
+      </bpmnos:attributes>
+    </bpmn2:extensionElements>
+  </bpmn2:dataStore>
+  <bpmn2:process id="Process_Choice" isExecutable="true">
+    <bpmn2:extensionElements>
+      <bpmnos:status>
+        <bpmnos:attributes>
+          <bpmnos:attribute id="Timestamp" type="decimal" name="timestamp" />
+        </bpmnos:attributes>
+      </bpmnos:status>
+    </bpmn2:extensionElements>
+    <bpmn2:startEvent id="StartEvent_Choice">
+      <bpmn2:outgoing>Flow_Choice_In</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:sequenceFlow id="Flow_Choice_In" sourceRef="StartEvent_Choice" targetRef="Choice_Task" />
+    <bpmn2:task id="Choice_Task" bpmnos:type="Decision">
+      <bpmn2:extensionElements>
+        <bpmnos:status>
+          <bpmnos:attributes>
+            <bpmnos:attribute id="Choice" type="integer" name="choice" />
+            <bpmnos:attribute id="Square" type="integer" name="square" objective="minimize" weight="1" />
+            <bpmnos:attribute id="X" type="integer" name="x" />
+          </bpmnos:attributes>
+          <bpmnos:operators>
+            <bpmnos:operator id="Operator_Square" expression="square := choice * choice" />
+          </bpmnos:operators>
+          <bpmnos:decisions>
+            <bpmnos:decision id="Decision_Choice" condition="choice ∈ [-4, 3, x, 5]" />
+          </bpmnos:decisions>
+        </bpmnos:status>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>Flow_Choice_In</bpmn2:incoming>
+      <bpmn2:outgoing>Flow_Choice_Out</bpmn2:outgoing>
+    </bpmn2:task>
+    <bpmn2:sequenceFlow id="Flow_Choice_Out" sourceRef="Choice_Task" targetRef="EndEvent_Choice" />
+    <bpmn2:endEvent id="EndEvent_Choice">
+      <bpmn2:incoming>Flow_Choice_Out</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:dataObject id="DataObject_Choice">
+      <bpmn2:extensionElements>
+        <bpmnos:attributes>
+          <bpmnos:attribute id="Instance" type="string" name="instance" />
+        </bpmnos:attributes>
+      </bpmn2:extensionElements>
+    </bpmn2:dataObject>
+  </bpmn2:process>
+  <bpmn2:process id="Process_Entries" isExecutable="true">
+    <bpmn2:extensionElements>
+      <bpmnos:status>
+        <bpmnos:attributes>
+          <bpmnos:attribute id="Timestamp" type="decimal" name="timestamp" />
+        </bpmnos:attributes>
+      </bpmnos:status>
+    </bpmn2:extensionElements>
+    <bpmn2:startEvent id="StartEvent_Entries">
+      <bpmn2:outgoing>Flow_Entries_In</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:sequenceFlow id="Flow_Entries_In" sourceRef="StartEvent_Entries" targetRef="AdHocSubProcess_Entries" />
+    <bpmn2:adHocSubProcess id="AdHocSubProcess_Entries" ordering="Sequential">
+      <bpmn2:incoming>Flow_Entries_In</bpmn2:incoming>
+      <bpmn2:outgoing>Flow_Entries_Out</bpmn2:outgoing>
+      <bpmn2:performer name="Sequential" />
+      <bpmn2:task id="Entry_Task_A" />
+      <bpmn2:task id="Entry_Task_B" />
+    </bpmn2:adHocSubProcess>
+    <bpmn2:sequenceFlow id="Flow_Entries_Out" sourceRef="AdHocSubProcess_Entries" targetRef="EndEvent_Entries" />
+    <bpmn2:endEvent id="EndEvent_Entries">
+      <bpmn2:incoming>Flow_Entries_Out</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:dataObject id="DataObject_Entries">
+      <bpmn2:extensionElements>
+        <bpmnos:attributes>
+          <bpmnos:attribute id="Instance" type="string" name="instance" />
+        </bpmnos:attributes>
+      </bpmn2:extensionElements>
+    </bpmn2:dataObject>
+  </bpmn2:process>
+</bpmn2:definitions>

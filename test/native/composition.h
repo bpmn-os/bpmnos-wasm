@@ -1,6 +1,6 @@
 // The compositions the native tests drive, stated once.
 //
-// A controller is the dispatchers it is given, walked in the order given, so a composition is what
+// A controller is the dispatchers it is given, compared in the order given, so a composition is what
 // distinguishes one way of running a model from another. The two here are the ones the bridge exists for:
 // a run the caller drives, and a run that drives itself.
 
@@ -42,19 +42,20 @@ inline std::shared_ptr<Controller> interactiveController() {
 /**
  * @brief The greedy composition: every decision settles itself.
  *
- * It is the engine's greedy application, dispatcher for dispatcher, with the queue first. A position is a
- * precedence: the queue is what the caller says, so ahead of the deciders a termination ends the run when it
- * is given rather than at the first fetch where nothing else has anything to say, and it costs nothing at the
- * fetches where it is empty. No dispatcher advances time; a greedy run lets the engine advance it.
+ * It is the engine's greedy controller, dispatcher for dispatcher and in its order, with the queue first. The
+ * three deciders compete, the decision of the highest reward among them being dispatched, while the queue
+ * takes precedence over all of them, what the caller enqueued being an event rather than a decision: ahead
+ * of the deciders a termination ends the run when it is given rather than at the first fetch where nothing
+ * else has anything to say, and it costs nothing at the fetches where it is empty. No dispatcher advances
+ * time; a greedy run lets the engine advance it.
  */
 inline std::shared_ptr<Controller> greedyController() {
   auto evaluator = std::make_shared<Execution::GuidedEvaluator>();
   std::vector<std::unique_ptr<Execution::EventDispatcher>> dispatchers;
   dispatchers.push_back(std::make_unique<EnqueuedEvents>());
-  dispatchers.push_back(
-    std::make_unique<Execution::GreedyDispatcher<Execution::FirstChoice>>(evaluator));
-  dispatchers.push_back(
-    std::make_unique<Execution::GreedyDispatcher<Execution::CompetingCandidates>>(evaluator));
+  dispatchers.push_back(std::make_unique<Execution::GreedyDispatcher<Execution::Choices>>(evaluator));
+  dispatchers.push_back(std::make_unique<Execution::GreedyDispatcher<Execution::SequentialEntries>>(evaluator));
+  dispatchers.push_back(std::make_unique<Execution::GreedyDispatcher<Execution::MessageDeliveries>>(evaluator));
   return std::make_shared<Controller>(std::move(dispatchers));
 }
 

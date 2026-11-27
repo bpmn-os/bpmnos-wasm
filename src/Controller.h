@@ -43,12 +43,16 @@ struct BoundedChoice {
  * @brief The input side of the boundary: an interactive controller, in the engine's native vocabulary.
  *
  * Deriving from the engine's controller, it is composed of the dispatchers it is given, which it owns and
- * walks in order on every fetch. What a dispatcher settles is settled without the caller;
- * what none of them settles waits for what the caller enqueues, which is dispatched by the EnqueuedEvents
- * among them, so the position of that queue in the composition is its precedence. A composition of the
- * first feasible non sequential entry, the directly addressed message delivery and the queue therefore leaves the caller the choice, the entry of a child of a sequential ad hoc subprocess
- * and the ambiguous message delivery, while a composition that adds the remaining greedy dispatchers before
- * the queue leaves the caller nothing but the clock and the termination.
+ * compares on every fetch as the engine's greedy controller compares its own: an event that is not a
+ * decision is forwarded as soon as the walk reaches it, and among the decisions the one of the highest
+ * reward is dispatched, a tie going to the dispatcher listed first. What a dispatcher settles is settled
+ * without the caller; what none of them settles waits for what the caller enqueues, which is dispatched by
+ * the EnqueuedEvents among them as an event rather than a decision, so the position of that queue in the
+ * composition is its precedence. The engine itself enters every activity that is not a child of a
+ * sequential ad hoc subprocess and delivers every directly addressed message, so a composition of the queue
+ * alone leaves the caller the choice, the entry of a child of a sequential ad hoc subprocess and the
+ * ambiguous message delivery, while a composition that adds the engine's greedy dispatchers behind the queue
+ * leaves the caller nothing but the clock and the termination.
  *
  * The interface is native and holds no JSON: it surfaces the pending decision requests, and, per request,
  * the candidate choices or messages, and it accepts a decision as the request and its payload. The bridge's
@@ -60,7 +64,7 @@ struct BoundedChoice {
 class Controller : public Execution::Controller {
 public:
   /**
-   * @brief Composes a controller of the dispatchers it walks, wired and complete.
+   * @brief Composes a controller of the dispatchers it compares, wired and complete.
    *
    * They are connected to this controller here rather than when the controller is connected to an engine,
    * so a constructed controller is a complete one and no dispatcher is connected a second time when a run
@@ -72,7 +76,7 @@ public:
    * one with several would leave that precedence to whichever was found first, so both are refused here
    * rather than discovered at the first enqueue.
    *
-   * @param dispatchers The dispatchers, in the order they are to be walked, moved in.
+   * @param dispatchers The dispatchers, in the order that breaks ties and places the queue, moved in.
    * @throws std::runtime_error if the dispatchers do not hold exactly one EnqueuedEvents.
    */
   Controller(std::vector<std::unique_ptr<Execution::EventDispatcher>> dispatchers);
@@ -87,8 +91,9 @@ public:
   void notice(const Execution::Observable* observable) override;
 
   /**
-   * @brief Returns the next event to the engine by walking the dispatchers in order: a decision while it is
-   * feasible, any other event at once, and a null pointer when no dispatcher offers one.
+   * @brief Returns the next event to the engine: the first event that is not a decision, else the feasible
+   * decision of the highest reward, a tie going to the dispatcher listed first, and a null pointer when no
+   * dispatcher offers one.
    *
    * @param systemState The current system state.
    * @return The next event, or a null pointer when none remains.
@@ -234,7 +239,7 @@ private:
   /// Refuses a position the composition does not hold.
   void requireIndex(std::size_t index) const;
 
-  std::vector<std::unique_ptr<Execution::EventDispatcher>> dispatchers;     ///< walked in order on each fetch
+  std::vector<std::unique_ptr<Execution::EventDispatcher>> dispatchers;     ///< compared on each fetch, in this order
   std::vector<bool> active;                                                 ///< whether each of them dispatches
   EnqueuedEvents* enqueued = nullptr;                                       ///< the queue among them, owned by the list
   std::size_t enqueuedIndex = 0;                                            ///< its position, which cannot be silenced

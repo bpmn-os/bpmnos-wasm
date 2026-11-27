@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <ranges>
 #include <stdexcept>
 #include <utility>
@@ -98,7 +99,7 @@ Controller::getChoiceCandidates(
   BPMNOS::Status status(token->status);
   BPMNOS::Data data(*token->data);
   if (systemState) {
-    status.attributes[Model::ExtensionElements::Index::Timestamp] = systemState->currentTime;
+    status.attributes[Model::ExtensionElements::Index::Timestamp] = systemState->getTime();
   }
 
   // The choices before the next one are applied in order, exactly as DecisionTask::determineAlternatives
@@ -248,9 +249,13 @@ bool Controller::isActive(std::size_t index) const {
 }
 
 std::shared_ptr<Execution::Event> Controller::dispatchEvent(const Execution::SystemState* systemState) {
-  // Walk the composition in order, exactly as the greedy controller walks its own: a decision is dispatched
-  // only while feasible, and any other event is forwarded immediately. The queue is one of the dispatchers
-  // and needs no case of its own, an enqueued decision being an event rather than a Decision.
+  // Compare the composition exactly as the greedy controller compares its own: any event that is not a
+  // decision is forwarded immediately, and among the decisions the one of the highest reward is dispatched, a
+  // tie going to the dispatcher listed first. The queue is one of the dispatchers and needs no case of its
+  // own, an enqueued answer being an event rather than a Decision, so it is forwarded as soon as the walk
+  // reaches it.
+  std::shared_ptr<Execution::Event> best;
+  double bestReward = -std::numeric_limits<double>::infinity();
   for (std::size_t index = 0; index < dispatchers.size(); ++index) {
     if (!active[index]) {
       // silenced: the walk carries past it, exactly as it carries past one that answers nothing
@@ -258,8 +263,9 @@ std::shared_ptr<Execution::Event> Controller::dispatchEvent(const Execution::Sys
     }
     if (auto event = dispatchers[index]->dispatchEvent(systemState)) {
       if (auto decision = std::dynamic_pointer_cast<Execution::Decision>(event)) {
-        if (decision->reward().has_value()) {
-          return event;
+        if (auto reward = decision->reward(); reward.has_value() && (!best || reward.value() > bestReward)) {
+          best = event;
+          bestReward = reward.value();
         }
       }
       else {
@@ -267,7 +273,7 @@ std::shared_ptr<Execution::Event> Controller::dispatchEvent(const Execution::Sys
       }
     }
   }
-  return nullptr;
+  return best;
 }
 
 } // namespace BPMNOS::WASM

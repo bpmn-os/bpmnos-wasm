@@ -1,10 +1,12 @@
 // The composition the WebAssembly tests drive, stated once.
 //
-// A controller is the dispatchers it is given, walked in the order given, and a run is driven by whichever
+// A controller is the dispatchers it is given, compared in the order given, and a run is driven by whichever
 // of them answer. That is a property the controller turns over between fetches, so one composition serves
 // several ways of running a model and nothing is rebuilt when one becomes another.
 //
-// A position is a precedence. `EnqueuedEvents` comes first because it is what the caller says while
+// The deciders are the engine's greedy controller in its order, and they compete, the decision of the highest
+// reward among them being dispatched. `EnqueuedEvents` comes first and takes precedence over all of them,
+// what the caller enqueued being an event rather than a decision, because it is what the caller says while
 // everything behind it is what the run settles for itself: ahead of the deciders, a termination ends the run
 // when it is given rather than at the first fetch where none of them has anything to say, and what the
 // caller answers is dispatched before anything automatic settles something else. It costs nothing at the
@@ -12,19 +14,19 @@
 // a greedy run lets the engine advance it.
 export const dispatchers = [
   'EnqueuedEvents',
-  'FirstChoice', 'CompetingCandidates'
+  'Choices', 'SequentialEntries', 'MessageDeliveries'
 ];
 
 /** Every decision settles itself, so a run whose engine advances time needs nothing from the caller. */
 export const greedy = JSON.stringify({ dispatchers });
 
 /**
- * The positions only a greedy run lets speak: the two that decide, because otherwise the caller decides.
+ * The positions only a greedy run lets speak: the three that decide, because otherwise the caller decides.
  * Silence them and the choice, the entry of a child of a sequential ad hoc subprocess and the ambiguous
  * message delivery reach the queue. Read from the composition rather than written down, so reordering it
  * moves them.
  */
-export const greedyOnly = [ 'FirstChoice', 'CompetingCandidates' ]
+export const greedyOnly = [ 'Choices', 'SequentialEntries', 'MessageDeliveries' ]
   .map(name => dispatchers.indexOf(name));
 
 /**

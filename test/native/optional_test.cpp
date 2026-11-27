@@ -61,9 +61,9 @@ int main(int argc, char** argv) {
   // the queue is last and is what the caller would answer through.
   auto evaluator = std::make_shared<Execution::GuidedEvaluator>();
   std::vector<std::unique_ptr<Execution::EventDispatcher>> dispatchers;
-  dispatchers.push_back(std::make_unique<Execution::GreedyDispatcher<Execution::FirstChoice>>(evaluator));
+  dispatchers.push_back(std::make_unique<Execution::GreedyDispatcher<Execution::Choices>>(evaluator));
   dispatchers.push_back(std::make_unique<EnqueuedEvents>());
-  constexpr std::size_t firstChoice = 0;
+  constexpr std::size_t choices = 0;
   constexpr std::size_t enqueuedEvents = 1;
   constexpr std::size_t beyondTheComposition = 2;
   auto controller = std::make_shared<Controller>(std::move(dispatchers));
@@ -83,11 +83,11 @@ int main(int argc, char** argv) {
     return nullptr;
   };
 
-  check(controller->isActive(firstChoice), "every dispatcher speaks in a composition as composed");
+  check(controller->isActive(choices), "every dispatcher speaks in a composition as composed");
 
   // Silenced, the choice is left to the caller: the engine reaches the decision task and stands at it.
-  controller->deactivate(firstChoice);
-  check(!controller->isActive(firstChoice), "the dispatcher reports that it is silenced");
+  controller->deactivate(choices);
+  check(!controller->isActive(choices), "the dispatcher reports that it is silenced");
 
   engine.initialize();
   while (engine.advance()) {
@@ -99,8 +99,8 @@ int main(int argc, char** argv) {
 
   // Spoken again, the same dispatcher settles the choice from candidates it kept observing while silent,
   // with nothing rebuilt and no new composition.
-  controller->activate(firstChoice);
-  check(controller->isActive(firstChoice), "the dispatcher reports that it speaks again");
+  controller->activate(choices);
+  check(controller->isActive(choices), "the dispatcher reports that it speaks again");
 
   unsigned int guard = 0;
   while (engine.advance() && guard++ < 10000) {
